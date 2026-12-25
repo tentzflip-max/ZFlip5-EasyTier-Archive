@@ -38,9 +38,9 @@ fi
 . "$MODDIR/common.sh"
 network() { "$MODDIR/hotspot_iprule.sh" locked; }
 while true; do
-    # Acquire in a subshell so a busy UI cannot terminate the guard.
+    # Retry on contention so a busy UI cannot terminate the guard.
     exec 9>"$RUN/control.lock"
-    if ! flock -n 9; then unlock; sleep 1; continue; fi
+    if ! try_lock; then unlock; sleep 1; continue; fi
     # 获取子网转发激活状态
     if [ -f "${MODDIR}/enable_IP_rule" ]; then
         REDIR_STATUS="转发已开启"
@@ -102,7 +102,7 @@ while true; do
     unlock
     sleep 3
     exec 9>"$RUN/control.lock"
-    if ! flock -n 9; then unlock; continue; fi
+    if ! try_lock; then unlock; continue; fi
     if ! enabled; then unlock; continue; fi
 
     # 启动后的扫尾工作

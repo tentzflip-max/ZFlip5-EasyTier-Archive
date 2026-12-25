@@ -1,13 +1,51 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>EasyTier Config Generator</title>
-    <script type="module" crossorigin src="./assets/index-BNfgdYgB.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BOQYYzTR.css">
-  </head>
-  <body>
-    <div id="app"></div>
-  </body>
-</html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>EasyTier</title>
+<link rel="stylesheet" href="./assets/index-BOQYYzTR.css">
+<link rel="stylesheet" href="./mobile.css">
+<script type="module" src="./assets/index-BNfgdYgB.js"></script>
+<script defer src="./mobile.js"></script>
+</head>
+<body>
+<div id="shell">
+<header><h1 id="title">EasyTier</h1><button id="refresh" aria-label="刷新" data-icon="refresh"></button></header>
+<main id="home">
+<section id="hero">
+<div class="mesh"><svg viewBox="0 0 200 140"><path d="M16 128 68 51 140 111 183 38 68 51 86 144M140 111 210 132"/><g><circle cx="68" cy="51" r="5"/><circle cx="140" cy="111" r="6"/><circle cx="183" cy="38" r="4"/></g></svg></div>
+<div class="line"><div><b id="state">正在读取</b><small id="peer">正在获取组网状态</small></div><input id="power" aria-label="组网" type="checkbox" role="switch" disabled></div>
+<strong id="address">—</strong><small id="core">EasyTier Core</small>
+</section>
+<h2>网络共享</h2>
+<section class="group">
+<label data-icon="share">双向转发<input type="checkbox" id="forward" role="switch" disabled></label>
+<div data-icon="wifi">Wi-Fi 热点<span id="wifi">—</span></div>
+<div data-icon="usb">USB 共享<span id="usb">—</span></div>
+</section>
+<p id="detail" role="status"></p>
+<h2>运行管理</h2>
+<section class="group">
+<label data-icon="power">开机自启动<input type="checkbox" id="boot" role="switch" disabled></label>
+<button data-icon="restart" id="restart" disabled>重新启动</button>
+<button data-icon="log" id="logs">运行日志</button>
+</section>
+</main>
+<main hidden id="config"><div id="app"></div></main>
+<main hidden id="settings">
+<h2>外观</h2>
+<section class="group"><label data-icon="theme">颜色模式<select id="theme"><option value="auto">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label></section>
+<h2>版本与更新</h2>
+<section class="group"><div data-icon="box">模块版本<span>v1.0.0</span></div>
+<div data-icon="chip">核心版本<span id="version">—</span></div>
+<button id="update" data-icon="refresh">检查核心更新</button>
+<a data-icon="link" href="https://github.com/EasyTier/EasyTier/releases/latest" target="_blank" rel="noopener">官方发布页</a></section>
+<p id="result"></p>
+<h2>关于</h2><section class="group"><div>EasyTier Module<span>ARM64</span></div></section>
+<p>基于 EasyTier 官方 Magisk 模块构建，支持共享设备与组网双向访问。</p>
+</main>
+<nav><button data-icon="home" aria-current="page">首页</button><button data-icon="config">配置</button><button data-icon="settings">设置</button></nav>
+<dialog><div class="line"><b>运行日志</b><button id="close">关闭</button></div><pre id="lines"></pre></dialog>
+<output hidden id="toast" role="status"></output>
+</div></body></html>

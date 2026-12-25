@@ -11,10 +11,17 @@ running_pids() {
 enabled() {
     [ ! -f "$MODDIR/disable" ] && [ ! -f "$MODDIR/remove" ] && [ ! -f "$RUN/stop" ]
 }
+try_lock() {
+    if command -v flock >/dev/null; then flock -n 9; return; fi
+    for bb in /data/adb/ksu/bin/busybox /data/adb/magisk/busybox /data/adb/ap/bin/busybox; do
+        if [ -x "$bb" ]; then "$bb" flock -n 9; return; fi
+    done
+    return 1
+}
 lock() {
     exec 9>"$RUN/control.lock"
     tries=0
-    until flock -n 9; do
+    until try_lock; do
         tries=$((tries+1))
         [ "$tries" -lt 8 ] || { echo '操作繁忙或缺少 flock' >&2; exit 1; }
         sleep 1
@@ -33,6 +40,6 @@ tun_name() {
             name=$(awk -F'"' '/^[[:space:]]*dev_name[[:space:]]*=/ {print $2;exit}' "$MODDIR/config/config.toml")
             case "$name" in ''|*[!a-zA-Z0-9_.-]*) ;; *) [ ! -e "/sys/class/net/$name/tun_flags" ] || { echo "$name"; return; };; esac
         fi
-        ip -o link | awk -F': ' '$2~/^tun[0-9]+$/ {n++;dev=$2} END {if(n==1) print dev}'
+        # Never infer ownership from the first VPN interface.
     done
 }
