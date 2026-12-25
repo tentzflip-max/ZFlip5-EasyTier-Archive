@@ -22,3 +22,9 @@ python3 package.py
 ```
 
 构建输出到工作区 build。测试使用进程替身、隔离网络和模拟 KernelSU 桥。真机验收需验证重启、自启动、双向访问、共享切换、代理共存及长时运行。
+
+## 来源和修改
+
+这是独立维护的定制模块。上游 [EasyTier v2.7.2](https://github.com/EasyTier/EasyTier/tree/v2.7.2) 使用 [LGPL-3.0](LICENSE)。仓库以该版本官方 Magisk 发布包为基线，原始构建源码见[上游模块](https://github.com/EasyTier/EasyTier/tree/v2.7.2/easytier-contrib/easytier-magisk)和[配置生成器](https://github.com/EasyTier/EasyTier/tree/v2.7.2/easytier-web/config-generator)。
+
+2026-12-26 的定制修改包括 IPv4 双向转发、共享接口识别、独立启停与自启动、安装备份、WebUI 导航和外观，以及 Android mksh 锁兼容性修复。可使用 `git diff upstream...main` 查看基线以来的修改。使用完整历史克隆构建，安装包和校验文件通过 Releases 分发。

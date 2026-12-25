@@ -1,0 +1,9 @@
+run/
+log.log*
+config/command_args
+config/autostart
+enable_IP_rule
+*.tar
+*.zip
+*.bak
+node_modules/

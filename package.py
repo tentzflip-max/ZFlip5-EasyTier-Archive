@@ -13,7 +13,7 @@ files = subprocess.check_output(["git","ls-files"],cwd=root,text=True).splitline
 dest = out / (name + ".zip")
 with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
     for item in files:
-        if item.startswith(("tests/", "system/")) or item in ("package.py", "README.md"):
+        if item.startswith(("tests/", "system/")) or item in ("package.py", "README.md", "LICENSE", ".gitignore"):
             continue
         z.write(root / item, item)
 with zipfile.ZipFile(dest) as z:
@@ -27,7 +27,7 @@ with zipfile.ZipFile(dest) as z:
             subprocess.run(["sh","-n",item],cwd=root,check=True)
             assert z.getinfo(item).external_attr >> 16 & 0o100
 digest = hashlib.sha256(dest.read_bytes()).hexdigest()
-(out / (dest.name + ".sha256")).write_text(digest+"  "+dest.name+"\\n")
+(out / (dest.name + ".sha256")).write_text(digest+"  "+dest.name+"\n")
 (out / (name+".patch")).write_bytes(subprocess.check_output(["git","diff","--binary",base,"HEAD"],cwd=root))
 subprocess.run(["git","archive","--format=zip","-o",str(out/(name+"-source.zip")),"HEAD"],cwd=root,check=True)
 print(dest,digest)
