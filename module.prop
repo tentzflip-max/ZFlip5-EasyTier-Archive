@@ -1,6 +1,6 @@
 id=easytier_magisk
 name=EasyTier Module
-version=v1.0.0
-versionCode=10000
+version=v1.0.1
+versionCode=10001
 author=EasyTier
 description=EasyTier v2.7.2 · 执行切换组网，WebUI 管理双向转发

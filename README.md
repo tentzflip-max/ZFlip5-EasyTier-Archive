@@ -1,4 +1,4 @@
-# EasyTier Module 1.0.0
+# EasyTier Module 1.0.1
 
 基于 EasyTier v2.7.2 官方 Easytier-Magisk-v2.7.2.zip，SHA256 为
 7e63946dc879f551846a6d9bce3b9b6f31a0f0e311aee38aba213004510aa69d。

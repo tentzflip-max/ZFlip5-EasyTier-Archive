@@ -12,9 +12,9 @@ enabled() {
     [ ! -f "$MODDIR/disable" ] && [ ! -f "$MODDIR/remove" ] && [ ! -f "$RUN/stop" ]
 }
 try_lock() {
-    if command -v flock >/dev/null; then flock -n 9; return; fi
+    if command -v flock >/dev/null; then flock -n 0 <&9; return; fi
     for bb in /data/adb/ksu/bin/busybox /data/adb/magisk/busybox /data/adb/ap/bin/busybox; do
-        if [ -x "$bb" ]; then "$bb" flock -n 9; return; fi
+        if [ -x "$bb" ]; then "$bb" flock -n 0 <&9; return; fi
     done
     return 1
 }

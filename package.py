@@ -7,7 +7,7 @@ import zipfile
 root = Path(__file__).resolve().parent
 out = root.parents[1] / "build"
 out.mkdir(exist_ok=True)
-name = "EasyTier-Module-v1.0.0-arm64"
+name = "EasyTier-Module-v1.0.1-arm64"
 base = subprocess.check_output(["git","rev-list","--max-parents=0","HEAD"],cwd=root,text=True).strip()
 files = subprocess.check_output(["git","ls-files"],cwd=root,text=True).splitlines()
 dest = out / (name + ".zip")
