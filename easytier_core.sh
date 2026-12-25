@@ -51,6 +51,7 @@ while true; do
     if ! enabled; then
         update_module_description "已停止 | ${REDIR_STATUS}"
         stop_core
+        [ ! -f "$RUN/route" ] || main_route del
         [ "$(cat "$RUN/forward" 2>/dev/null)" = off ] || network
         unlock
         sleep 3
@@ -108,10 +109,7 @@ while true; do
     # 启动后的扫尾工作
     if [ -n "$(running_pids)" ]; then
 
-        if ! ip rule show | grep -qE '^[0-9]+:[[:space:]]+from all lookup main$'; then
-            ip rule add from all lookup main
-        fi
-
+        main_route add || echo "无法添加主路由规则" >> "$LOG_FILE"
         update_module_description "主程序正在运行（${STR_MODE}）| ${REDIR_STATUS}"
     else
         update_module_description "主程序启动失败，请检查配置文件或启动参数"

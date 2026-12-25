@@ -1,23 +1,24 @@
-# EasyTier Magisk 模块
+# EasyTier Module 1.0.0
 
-安装模块并重启后，EasyTier 会读取
-`/data/adb/modules/easytier_magisk/config/config.toml` 启动。
+基于 EasyTier v2.7.2 官方 Easytier-Magisk-v2.7.2.zip，SHA256 为
+7e63946dc879f551846a6d9bce3b9b6f31a0f0e311aee38aba213004510aa69d。
+官方项目 https://github.com/EasyTier/EasyTier/tree/v2.7.2 ，保留原二进制及 Vue/WASM 资源。移动界面位于 webroot，控制入口为 webui.sh。包内不挂载 system 目录。
 
-## WebUI
+## 使用
 
-KernelSU 及支持模块 WebUI 的分支管理器可直接从模块详情页打开配置
-界面。Magisk 用户可安装兼容 KernelSU 模块 WebUI 的独立管理器后打开。
+使用 KernelSU 在 ARM64 设备安装模块 ZIP，重启后进入 WebUI。已有同 ID 安装会备份到 /data/adb/easytier-backup-时间/module.tar，保留原 TOML、command_args 及同名开关。需要回退时先停用当前模块，刷回之前的 ZIP，恢复备份中的配置并重启。请妥善保管和按需清理含凭据的备份。
 
-WebUI 使用 EasyTier 自身的配置模型加载和校验配置。点击“保存并重启”后，
-模块会先验证配置，原子替换 `config.toml`，再重启正在运行的 EasyTier
-进程。校验失败时原配置保持不变。
+全新安装先在配置页填写网络身份、节点和地址。首次安装自启动和双向转发默认关闭。执行按钮切换组网，启动和重启由官方守护响应，可能需要约 10 秒。启用双向转发前检查 TUN、proxy_forward_by_system 和两端子网发布、回程路由。若系统不支持读取 TUN 的 fdinfo，请显式指定 dev_name。command_args 优先，使用时不能从表单保存。CLI 节点统计依赖默认本地 RPC。检查更新仅显示稳定版本。
 
-如果 `config/command_args` 存在，模块处于启动参数模式并会忽略
-`config.toml`。WebUI 会显示提示并禁止保存；删除 `command_args` 后即可
-使用 WebUI 管理配置。
+## 构建和测试
 
-## 手动配置
+在当前 Git 仓库运行以下命令。需要 Python 3.9+、Git、Bash、C 编译器、iproute2、iptables、util-linux。UI 使用 Node 22+、playwright-core 和 Chromium，CHROME 指向浏览器路径，NODE_PATH 指向工具的 node_modules。源码 ZIP 解压后可用官方 ZIP 初始化 Git 基线，覆盖源码再提交并打包。
 
-也可以直接编辑
-`/data/adb/modules/easytier_magisk/config/config.toml`。保存后在模块管理器中
-禁用 EasyTier，等待 10 秒后重新启用即可让配置生效。
+```sh
+bash tests/control.sh
+unshare -Urn bash tests/network.sh
+node tests/ui.cjs
+python3 package.py
+```
+
+构建输出到工作区 build。测试使用进程替身、隔离网络和模拟 KernelSU 桥。真机验收需验证重启、自启动、双向访问、共享切换、代理共存及长时运行。

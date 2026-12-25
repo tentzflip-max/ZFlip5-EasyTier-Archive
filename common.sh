@@ -43,3 +43,19 @@ tun_name() {
         # Never infer ownership from the first VPN interface.
     done
 }
+
+# Never remove a main-table rule supplied by Android or another module.
+main_route() {
+    snapshot=$(ip -4 rule show) || return 1
+    if [ "$1" = add ]; then
+        echo "$snapshot" | grep -qE '^[0-9]+:[[:space:]]+from all lookup main$' && return 0
+        echo "$snapshot" | grep -q '^10900:' && return 1
+        ip -4 rule add pref 10900 from all lookup main || return 1
+        touch "$RUN/route"
+    elif [ -f "$RUN/route" ]; then
+        if echo "$snapshot" | grep -qE '^10900:[[:space:]]+from all lookup main$'; then
+            ip -4 rule del pref 10900 from all lookup main || return 1
+        fi
+        rm -f "$RUN/route"
+    fi
+}

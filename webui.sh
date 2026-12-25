@@ -44,6 +44,7 @@ case "$1" in
             touch "$RUN/stop" || fail "无法保存停止标记"
             stop_core || fail "停止失败"
             "$network" del-locked || fail "规则清理失败"
+            main_route del || fail "路由清理失败"
             echo "已请求停止组网"
         else
             [ ! -f "$MODDIR/disable" ] && [ ! -f "$MODDIR/remove" ] || fail "请先启用模块"

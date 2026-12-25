@@ -2,7 +2,11 @@ SKIPMOUNT=true
 [ "$ARCH" = arm64 ] || abort "仅支持 ARM64"
 old=/data/adb/modules/easytier_magisk
 # Preserve user input, never import logs, runtime state or executables.
-if [ "$old" != "$MODPATH" ]; then
+if [ -d "$old" ] && [ "$old" != "$MODPATH" ]; then
+  backup="/data/adb/easytier-backup-$(date +%Y%m%d-%H%M%S)"
+  (umask 077; mkdir "$backup" && tar -cf "$backup/module.tar" -C "$old" . &&
+    tar -tf "$backup/module.tar" >/dev/null) || abort "旧模块备份失败，取消安装"
+  ui_print "旧模块已备份到 $backup/module.tar"
   for item in config/config.toml config/command_args config/autostart enable_IP_rule; do
     if [ -f "$old/$item" ]; then
       cp "$old/$item" "$MODPATH/$item" || abort "无法保留 $item"
