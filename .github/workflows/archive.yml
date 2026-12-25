@@ -1,0 +1,36 @@
+name: Verify personal module
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash tests/control.sh
+      - run: python3 package.py
+      - name: Verify package checksum
+        working-directory: build
+        run: sha256sum -c *.zip.sha256
+      - name: Check upstream release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api repos/EasyTier/EasyTier/releases/latest --jq .tag_name)
+          echo "Upstream release: $latest (bundled v2.7.2)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zflip5-arm64
+          path: |
+            build/*-arm64.zip
+            build/*.sha256
+            build/*.patch
+          retention-days: 7

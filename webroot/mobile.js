@@ -127,7 +127,7 @@ tabs.forEach((button,i)=>button.onclick=()=>{
     else b.removeAttribute('aria-current')
     byId(['home','config','settings'][j]).hidden=i!==j
   })
-  byId('title').textContent=['EasyTier','网络配置','设置'][i]
+  byId('title').textContent=['EasyTier 自用版','网络配置','设置'][i]
   byId('refresh').hidden=i!==0
   requestAnimationFrame(()=>window.scrollTo(0,0))
   if(i===0)refresh()

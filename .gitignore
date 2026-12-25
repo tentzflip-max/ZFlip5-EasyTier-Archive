@@ -7,3 +7,4 @@ enable_IP_rule
 *.zip
 *.bak
 node_modules/
+/build/

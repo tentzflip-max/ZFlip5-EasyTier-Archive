@@ -5,15 +5,19 @@ import subprocess
 import zipfile
 
 root = Path(__file__).resolve().parent
-out = root.parents[1] / "build"
+out = root / "build"
 out.mkdir(exist_ok=True)
-name = "EasyTier-Module-v1.0.1-arm64"
+version = next(line.split("=",1)[1] for line in (root/"module.prop").read_text().splitlines() if line.startswith("version="))
+name = f"ZFlip5-EasyTier-Archive-{version}-arm64"
 base = subprocess.check_output(["git","rev-list","--max-parents=0","HEAD"],cwd=root,text=True).strip()
+subprocess.run(["git", "diff", "--quiet", "HEAD", "--"], cwd=root, check=True)
 files = subprocess.check_output(["git","ls-files"],cwd=root,text=True).splitlines()
+if not base.startswith("054d54f8ce04"):
+    raise SystemExit("需要完整 Git 历史，请使用 git fetch --unshallow")
 dest = out / (name + ".zip")
 with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
     for item in files:
-        if item.startswith(("tests/", "system/")) or item in ("package.py", "README.md", "LICENSE", ".gitignore"):
+        if item.startswith(("tests/", "system/", "docs/", ".github/")) or item in ("package.py", "README.md", ".gitignore"):
             continue
         z.write(root / item, item)
 with zipfile.ZipFile(dest) as z:

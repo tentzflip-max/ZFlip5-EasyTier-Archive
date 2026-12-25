@@ -1,6 +1,6 @@
 id=easytier_magisk
-name=EasyTier Module
-version=v1.0.1
-versionCode=10001
-author=EasyTier
-description=EasyTier v2.7.2 · 执行切换组网，WebUI 管理双向转发
+name=Z Flip5 · EasyTier 自用版
+version=v1.0.2
+versionCode=10002
+author=tentzflip-max (unofficial)
+description=非官方自用归档 · EasyTier v2.7.2 · 执行切换组网，WebUI 管理双向转发
