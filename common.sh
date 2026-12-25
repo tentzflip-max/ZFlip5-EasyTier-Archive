@@ -1,0 +1,38 @@
+#!/system/bin/sh
+umask 077
+RUN="$MODDIR/run"
+mkdir -p "$RUN" || exit 1
+running_pids() {
+    for p in $(pidof easytier-core 2>/dev/null); do
+        [ "$(readlink "/proc/$p/exe")" = "$MODDIR/easytier-core" ] && echo "$p"
+    done
+    return 0
+}
+enabled() {
+    [ ! -f "$MODDIR/disable" ] && [ ! -f "$MODDIR/remove" ] && [ ! -f "$RUN/stop" ]
+}
+lock() {
+    exec 9>"$RUN/control.lock"
+    tries=0
+    until flock -n 9; do
+        tries=$((tries+1))
+        [ "$tries" -lt 8 ] || { echo '操作繁忙或缺少 flock' >&2; exit 1; }
+        sleep 1
+    done
+}
+unlock() { exec 9>&-; }
+stop_core() {
+    for pid in $(running_pids); do kill "$pid" || return 1; done
+}
+tun_name() {
+    # Linux records the actual TUN device in the owning process's fdinfo.
+    for pid in $(running_pids); do
+        name=$(awk '$1=="iff:" {print $2;exit}' /proc/"$pid"/fdinfo/* 2>/dev/null)
+        if [ -n "$name" ]; then echo "$name"; return; fi
+        if [ ! -f "$MODDIR/config/command_args" ]; then
+            name=$(awk -F'"' '/^[[:space:]]*dev_name[[:space:]]*=/ {print $2;exit}' "$MODDIR/config/config.toml")
+            case "$name" in ''|*[!a-zA-Z0-9_.-]*) ;; *) [ ! -e "/sys/class/net/$name/tun_flags" ] || { echo "$name"; return; };; esac
+        fi
+        ip -o link | awk -F': ' '$2~/^tun[0-9]+$/ {n++;dev=$2} END {if(n==1) print dev}'
+    done
+}

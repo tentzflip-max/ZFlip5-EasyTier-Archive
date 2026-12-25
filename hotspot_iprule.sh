@@ -1,104 +1,72 @@
 #!/system/bin/sh
 MODDIR=${0%/*}
-CONFIG_FILE="${MODDIR}/config/config.toml"
-LOG_FILE="${MODDIR}/log.log"
-ACTION="$1"  # 参数：add add_once del
-
-
-# 获取接口/IP
-get_et_iface() {
-    awk '
-        BEGIN { IGNORECASE = 1 }
-        /^[[:space:]]*dev_name[[:space:]]*=/ {
-            val = $0
-            sub(/^[^=]*=[[:space:]]*/, "", val)
-            gsub(/[" \t]/, "", val)
-            print val
-            exit
-        }
-    ' "$CONFIG_FILE"
-}
-get_tun_iface() {
-    ip link | awk -F': ' '/ tun[[:alnum:]]+/ {print $2; exit}'
-}
-get_hot_iface() {
-    ip link | awk -F': ' '/(^| )(swlan[[:alnum:]_]*|softap[[:alnum:]_]*|p2p-wlan[[:alnum:]_]*|ap[[:alnum:]_]*)\:/ {print $2; exit}' | cut -d'@' -f1 | head -n1
-}
-get_usb_iface() {
-    ip link | awk -F': ' '/(^| )(usb[[:alnum:]_]*|rndis[[:alnum:]_]*|eth[[:alnum:]_]*)\:/ {print $2; exit}' | cut -d'@' -f1 | head -n1
-}
-get_hot_cidr() {
-    ip -4 addr show dev "$1" | awk '/inet /{print $2; exit}'
-}
-
-
-set_nat_rules() {
-    ET_IFACE=$(get_et_iface)
-    [ -z "$ET_IFACE" ] && ET_IFACE="$(get_tun_iface)"
-    HOT_IFACE=$(get_hot_iface)
-    USB_IFACE=$(get_usb_iface)
-    HOT_CIDR=$(get_hot_cidr "$HOT_IFACE")
-    USB_CIDR=$(get_hot_cidr "$USB_IFACE")
-
-    # 如果热点关闭就删除自定义链
-   [ -n "$ET_IFACE" ] && { [ -n "$HOT_CIDR" ] || [ -n "$USB_CIDR" ]; } || return 1
-
-    # 创建自定义链（如不存在）
-    iptables -t nat -N ET_NAT 2>/dev/null
-    iptables -N ET_FWD 2>/dev/null
-
-    # 确保主链首条跳转到自定义链
-    iptables -t nat -C POSTROUTING -j ET_NAT 2>/dev/null || \
-        iptables -t nat -I POSTROUTING 1 -j ET_NAT
-    iptables -C FORWARD -j ET_FWD 2>/dev/null || \
-        iptables -I FORWARD 1 -j ET_FWD
-
-    # 添加规则
-    if [ -n "$HOT_CIDR" ]; then
-        iptables -t nat -A ET_NAT -s "$HOT_CIDR" -o "$ET_IFACE" -j MASQUERADE
-        iptables -A ET_FWD -i "$HOT_IFACE" -o "$ET_IFACE" \
-            -m state --state NEW,ESTABLISHED,RELATED -j ACCEPT
-        iptables -A ET_FWD -i "$ET_IFACE" -o "$HOT_IFACE" \
-            -m state --state ESTABLISHED,RELATED -j ACCEPT
-        echo "[ET-NAT] Rules applied: $HOT_IFACE $HOT_CIDR ↔ $ET_IFACE" >> "$LOG_FILE"
-    fi
-    if [ -n "$USB_CIDR" ]; then
-        iptables -t nat -A ET_NAT -s "$USB_CIDR" -o "$ET_IFACE" -j MASQUERADE
-        iptables -A ET_FWD -i "$USB_IFACE" -o "$ET_IFACE" \
-            -m state --state NEW,ESTABLISHED,RELATED -j ACCEPT
-        iptables -A ET_FWD -i "$ET_IFACE" -o "$USB_IFACE" \
-            -m state --state ESTABLISHED,RELATED -j ACCEPT
-        echo "[ET-NAT] Rules applied: $USB_IFACE $USB_CIDR ↔ $ET_IFACE" >> "$LOG_FILE"
-    fi
-}
-
-flush_rules() {
-    iptables -t nat -F ET_NAT 2>/dev/null
-    iptables -F ET_FWD 2>/dev/null
-    echo "[ET-NAT] Custom chains flushed." >> "$LOG_FILE"
-}
-
-case "$ACTION" in
-    add)
-        set_nat_rules
-        echo "[ET-NAT] Guard started." >> "$LOG_FILE"
-        ip monitor link addr | while read -r _; do
-            if [ -f "${MODDIR}/enable_IP_rule" ]; then
-                flush_rules
-                set_nat_rules
-            fi
+. "$MODDIR/common.sh"
+ipt() { iptables -w 3 "$@"; }
+clear_rules() {
+    for spec in 'filter FORWARD ET_FWD' 'nat POSTROUTING ET_NAT'; do
+        set -- $spec
+        while ipt -t "$1" -C "$2" -j "$3" 2>/dev/null; do
+            ipt -t "$1" -D "$2" -j "$3" || return 1
         done
-        ;;
-    add_once)
-        flush_rules
-        set_nat_rules
-        echo "[ET-NAT] One-time rules applied." >> "$LOG_FILE"
-        ;;
-    del)
-        flush_rules
-        ;;
-    *)
-        echo "Usage: $0 [add|del]"
-        exit 1
-        ;;
+        if ipt -t "$1" -S "$3" >/dev/null 2>&1; then
+            ipt -t "$1" -F "$3" && ipt -t "$1" -X "$3" || return 1
+        fi
+    done
+    rm -f "$RUN/rules"
+}
+shared() {
+    # Stream dumpsys, never pass the entire Android log as a shell argument.
+    ( dumpsys tethering && echo __done__ ) | awk '
+        / - TetheredState - lastError = 0/ && $1~/^(ap|swlan|softap|wlan|p2p-wlan|rndis|ncm|usb)[a-zA-Z0-9_-]*$/ {print $1}
+        /^__done__$/ {ok=1} END {exit !ok}'
+}
+rules() {
+    while read -r dev net; do
+        [ -n "$net" ] || continue
+        ipt -t nat "$1" ET_NAT -s "$net" -o "$tun" -j MASQUERADE &&
+        ipt "$1" ET_FWD -s "$net" -i "$dev" -o "$tun" -m state --state NEW,ESTABLISHED,RELATED -j ACCEPT &&
+        ipt "$1" ET_FWD -d "$net" -i "$tun" -o "$dev" -m state --state NEW,ESTABLISHED,RELATED -j ACCEPT || return 1
+    done < "$RUN/desired"
+}
+sync_rules() {
+    if ! enabled || [ ! -f "$MODDIR/enable_IP_rule" ]; then
+        clear_rules && echo off
+        return
+    fi
+    tun=$(tun_name)
+    if [ -z "$tun" ] || ! ip -4 -o addr show dev "$tun" | grep -q ' inet '; then
+        clear_rules && echo waiting
+        return
+    fi
+    devices=$(shared) || return 1
+    : > "$RUN/desired"
+    for dev in $devices; do
+        ip -4 -o addr show dev "$dev" scope global | awk -v d="$dev" '$3=="inet" {print d,$4;exit}' >> "$RUN/desired"
+    done
+    if [ ! -s "$RUN/desired" ]; then clear_rules && echo waiting; return; fi
+    if cmp -s "$RUN/desired" "$RUN/rules" &&
+        ipt -C FORWARD -j ET_FWD && ipt -t nat -C POSTROUTING -j ET_NAT && rules -C; then
+        echo ready
+        return
+    fi
+    clear_rules && ipt -N ET_FWD && ipt -t nat -N ET_NAT &&
+        rules -A && ipt -t nat -I POSTROUTING 1 -j ET_NAT &&
+        ipt -I FORWARD 1 -j ET_FWD && cp "$RUN/desired" "$RUN/rules" && echo ready
+}
+refresh() {
+    state=$(sync_rules) || state=error
+    echo "$state" > "$RUN/forward"
+    [ "$state" != error ]
+}
+case "$1" in
+    add)
+        "$0" sync
+        ip monitor link addr | while read -r event; do
+            [ -f "$MODDIR/enable_IP_rule" ] && "$0" sync
+        done ;;
+    sync) lock; refresh ;;
+    locked) refresh ;;
+    del-locked) clear_rules && echo off > "$RUN/forward" ;;
+    shared) shared ;;
+    *) exit 2 ;;
 esac

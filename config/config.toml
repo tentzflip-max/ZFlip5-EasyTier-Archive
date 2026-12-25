@@ -10,7 +10,7 @@ listeners = [
 ]
 mapped_listeners = []
 exit_nodes = []
-rpc_portal = "0.0.0.0:15888"
+rpc_portal = "127.0.0.1:15888"
 
 [network_identity]
 network_name = "default"
@@ -21,7 +21,8 @@ network_secret = ""
 
 [flags]
 default_protocol = "tcp"
-dev_name = ""
+dev_name = "tun-easytier"
+proxy_forward_by_system = true
 enable_encryption = true
 enable_ipv6 = true
 mtu = 1380

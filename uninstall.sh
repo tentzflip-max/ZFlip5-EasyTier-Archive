@@ -1,5 +1,7 @@
+#!/system/bin/sh
 MODDIR=${0%/*}
-pkill -f "${MODDIR}/easytier-core"
-
-# 使用 ${MODDIR:?} 确保变量非空，避免执行 rm -rf /*
-rm -rf "${MODDIR:?}/"*
+. "$MODDIR/common.sh"
+lock
+touch "$RUN/stop"
+stop_core
+"$MODDIR/hotspot_iprule.sh" del-locked

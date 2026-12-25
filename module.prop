@@ -1,7 +1,6 @@
 id=easytier_magisk
-name=EasyTier_Magisk
-version=v2.7.2
-versionCode=1
+name=EasyTier Module
+version=v1.0.0
+versionCode=10000
 author=EasyTier
-description=easytier magisk module @EasyTier(https://github.com/EasyTier/EasyTier)
-updateJson=https://raw.githubusercontent.com/EasyTier/EasyTier/refs/heads/main/easytier-contrib/easytier-magisk/magisk_update.json
+description=EasyTier v2.7.2 · 执行切换组网，WebUI 管理双向转发
